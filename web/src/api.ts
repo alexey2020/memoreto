@@ -56,6 +56,7 @@ export interface Me {
   tzSet: boolean;
   categories: Category[];
   nagDefault: { every: number; max: number };
+  ai: boolean;
   praise: { mode: PraiseMode; tone: PraiseTone };
   reactNotify: ReactNotify;
   limits: { title: number; note: number };
@@ -165,6 +166,7 @@ export interface FeedItem {
 export const api = {
   me: () => request<Me>("GET", "/me"),
   setTz: (tz: string, auto = false) => request<{ tz: string }>("PUT", "/me/tz", { tz, auto }),
+  setAi: (on: boolean) => request<{ ai: boolean }>("PUT", "/me/ai", { on }),
   setPraise: (mode: PraiseMode, tone: PraiseTone) => request<{ mode: PraiseMode; tone: PraiseTone }>("PUT", "/me/praise", { mode, tone }),
   reminders: () => request<{ reminders: Reminder[] }>("GET", "/reminders"),
   reminder: (id: number) => request<Reminder>("GET", `/reminders/${id}`),

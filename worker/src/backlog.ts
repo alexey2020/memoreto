@@ -3,10 +3,10 @@
  * Несколько строк — каждая строка дело (без Claude). Одна строка — Claude решает, одно это дело или несколько.
  * Категорию подбирает Claude из уже существующих; не уверен — без категории.
  */
-import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import type { Rule } from "../../shared/schedule";
+import { aiOn, claude, type AiUser } from "./ai";
 import { enc } from "./crypto";
 import { decReminders, listCategories } from "./db";
 import { PARSE_MODEL, type ParsedItem } from "./parse";
@@ -53,9 +53,9 @@ Return the tasks as items, each with a category.
 - When asked to split: the message is one line that may list several separate tasks («пригласить сестру, посмотреть билеты, сделать псевдоскоп» → three tasks). Do not split one task with several objects («купить хлеб, молоко и сыр» stays one task). Keep the user's wording; capitalize the first letter; drop a trailing period.`;
 
 /** Категории (и разбивка одной строки) через Claude. null — Claude недоступен, тогда сохраняем как есть. */
-export async function sortBacklog(env: Env, lines: string[], split: boolean, categories: string[]): Promise<{ title: string; category: string | null }[] | null> {
-  if (!env.ANTHROPIC_API_KEY) return null;
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 25_000 });
+export async function sortBacklog(env: Env, user: AiUser, lines: string[], split: boolean, categories: string[]): Promise<{ title: string; category: string | null }[] | null> {
+  if (!aiOn(env, user)) return null;
+  const client = claude(env, user, { maxRetries: 1, timeout: 25_000 });
   const cats = categories.length ? categories.map((c) => `- ${c}`).join("\n") : "(none — always null)";
   const task = split ? `Split this message into tasks:\n${lines[0]}` : `Keep these lines, one item per line:\n${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
   try {
@@ -103,7 +103,7 @@ export async function categorize(env: Env, user: UserRow, items: ParsedItem[]): 
   if (!idx.length) return items;
   const cats = await sortableCategories(env, user.id);
   if (!cats.length) return items;
-  const sorted = await sortBacklog(env, idx.map((i) => items[i].title), false, cats.map((c) => c.name));
+  const sorted = await sortBacklog(env, user, idx.map((i) => items[i].title), false, cats.map((c) => c.name));
   if (!sorted) return items;
   const out = [...items];
   idx.forEach((i, k) => {

@@ -19,6 +19,7 @@ import {
 import { byText, decJson, enc } from "./crypto";
 import { carryDay, getOcc, isCarry, markDone, snooze } from "./notify";
 import { closeMeasureOcc, createMetric, ensureMeasureReminder, listMeasurements, listMetrics, metricJson, saveMeasurements, validateMetric } from "./metrics";
+import { setAi } from "./ai";
 import { PRAISE_MODES, PRAISE_TONES } from "./praise";
 import { bookJson, closeReadOcc, createBook, ensureReadReminder, getBook, listBooks, listLog, setPosition, updateBook, userLog, weeklyPoints } from "./reading";
 import { teamsApi } from "./teams";
@@ -67,6 +68,7 @@ api.get("/me", async (c) => {
     tzSet: !!u.tz_set,
     categories: await listCategories(c.env, u.id),
     nagDefault: NAG_DEFAULT,
+    ai: !!u.ai,
     praise: { mode: u.praise_mode, tone: u.praise_tone },
     reactNotify: u.react_notify,
     limits: { title: LIMITS.title, note: LIMITS.note },
@@ -94,6 +96,14 @@ export function deferOf(c: { executionCtx: { waitUntil(p: Promise<unknown>): voi
     return undefined;
   }
 }
+
+/** Использовать ли ИИ */
+api.put("/me/ai", async (c) => {
+  const { on } = await c.req.json<{ on?: boolean }>();
+  if (typeof on !== "boolean") throw new UserError("Неверная настройка");
+  await setAi(c.env, c.get("user").id, on);
+  return c.json({ ai: on });
+});
 
 /** Похвала от бота после «Сделано»: как часто и каким тоном */
 api.put("/me/praise", async (c) => {

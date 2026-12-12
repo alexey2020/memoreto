@@ -19,6 +19,8 @@ export interface Env {
   ENCRYPTION_KEY_V1?: string;
   /** Telegram id разработчика: ему приходит обратная связь */
   ADMIN_ID?: string;
+  /** Веб-версия (memoreto-web): суммы посещений для /stats */
+  WEB?: { counts(): Promise<{ day: number; prevDay: number; week: number; prevWeek: number; month: number; prevMonth: number }> };
   /** "1" только при локальной разработке: вход по заголовку X-Dev-User */
   DEV_AUTH?: string;
 }
@@ -41,6 +43,8 @@ export interface UserRow {
   blocked: number;
   parse_day: string | null;
   parse_count: number;
+  /** 1 — можно пользоваться Claude; 0 — человек выключил ИИ */
+  ai: number;
   praise_mode: string;
   praise_tone: string;
   measure_queue: string | null;

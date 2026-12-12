@@ -9,13 +9,16 @@ import { beginDialog, closeDialog, noteIncoming, screenId, showDialog, showScree
 import { BACKLOG_MAX, backlogItem, backlogLines, categorize, insertBacklog, isBacklogItem, looksLikeList, pickCategory, sortableCategories, sortBacklog } from "./backlog";
 import { backlogView, clearCardInput, dayView, handleCardButton, handleCardText, openCard } from "./cards";
 import { fmtMoney, moneyLine, moneyShort, parseAmount, parseMoney, parseOccMoney } from "./money";
-import { BTN_BACKLOG, BTN_FEEDBACK, BTN_SHOP, BTN_TODAY, feedbackState, handleAdminReply, handleReplyToAnswer, isBacklogButton, isFeedbackButton, isShopButton, isTodayButton, markKeyboard, relayFeedback, replyKeyboard, startFeedback, stopFeedback, type IncomingMessage } from "./feedback";
+import { BTN_BACKLOG, BTN_FEEDBACK, BTN_SHOP, BTN_TODAY, feedbackState, handleAdminReply, handleReplyToAnswer, isAdmin, isBacklogButton, isFeedbackButton, isShopButton, isTodayButton, markKeyboard, relayFeedback, replyKeyboard, startFeedback, stopFeedback, type IncomingMessage } from "./feedback";
 import { handleMeasureButton, handleMeasureText, startMeasure } from "./metrics";
 import { handleReadButton, handleReadText, startReading } from "./reading";
 import { carryDay, closeMessage, doneShareToast, getOcc, isCarry, waitsSince, mainKeyboard, markDone, postponeAllDay, reminderText, setPaid, snooze, snoozedView, snoozeKeyboard } from "./notify";
 import { addToShop, handleShopButton, hasShopPrefix, leaveShop, openShop, shopOpen } from "./shopping";
 import { estimateMark, estimateTotal } from "./estimate";
 import { nextShare, saveShare, shareOfRow, shareToast } from "./share";
+import { aiOn } from "./ai";
+import { statsText } from "./stats";
+import { parseOffline } from "./offline";
 import { MAX_ITEMS, parseReminder, titleFromText, type ParseContext, type ParsedItem } from "./parse";
 import { inviteText, joinTeam, memberCount, teamByInvite } from "./teams";
 import { appButton, deleteMessage, editKeyboard, editMessage, esc, sendMessage, tg, type Keyboard } from "./telegram";
@@ -100,7 +103,7 @@ ${BTN_FEEDBACK} — написать разработчику: текстом, �
 
 <b>Команды бота</b>
 /list — все напоминания и их настройки
-/settings — похвала, цель чтения, реакции, категории, часовой пояс
+/settings — ИИ, похвала, цель чтения, реакции, категории, часовой пояс
 /measure — внести замер
 /read — записать чтение
 /ring — подключить кольцо Pebble Index 01
@@ -512,9 +515,9 @@ async function handleBacklogText(env: Env, user: UserRow, text: string, lines: s
   const split = lines.length === 1 && looksLikeList(lines[0]);
   // Claude нужен, только чтобы разделить строку или подобрать категории; лимит фраз в день — общий
   let sorted: { title: string; category: string | null }[] | null = null;
-  if ((split || cats.length) && (await takeParseQuota(env, user, now))) {
+  if (aiOn(env, user) && (split || cats.length) && (await takeParseQuota(env, user, now))) {
     await showThinking(env, user.id);
-    sorted = await sortBacklog(env, lines, split, cats.map((c) => c.name));
+    sorted = await sortBacklog(env, user, lines, split, cats.map((c) => c.name));
   }
   const items = (sorted ?? lines.map((title) => ({ title, category: null }))).slice(0, BACKLOG_MAX).map((it) => backlogItem(it.title, pickCategory(cats, it.category)));
   const extra = truncated ? `\n\n<i>За раз — не больше ${BACKLOG_MAX} дел, остальные пришлите отдельным сообщением.</i>` : "";
@@ -561,22 +564,19 @@ async function askDuplicate(env: Env, user: UserRow, fullText: string, id: numbe
 async function handleText(env: Env, user: UserRow, text: string, now: number) {
   const backlog = backlogLines(text);
   if (backlog) return handleBacklogText(env, user, text, backlog, now);
-  if (!env.ANTHROPIC_API_KEY) {
-    await dialogNote(env, user.id, "Добавлять напоминания текстом пока нельзя. Добавить можно в приложении (/app).");
-    return;
-  }
+  const ai = aiOn(env, user);
   if (text.length > 1000) {
     await dialogNote(env, user.id, "Слишком длинно. Напишите коротко, о чём и когда напомнить.");
     return;
   }
-  if (!(await takeParseQuota(env, user, now))) {
+  if (ai && !(await takeParseQuota(env, user, now))) {
     await dialogNote(env, user.id, `На сегодня лимит в ${LIMITS.parsesPerDay} фраз исчерпан. Добавить напоминание можно в приложении (/app).`);
     return;
   }
-  await showThinking(env, user.id);
+  if (ai) await showThinking(env, user.id);
   // Бот только что переспросил — разбираем ответ вместе с исходным сообщением
   const pending = await readPending(env, user, now);
-  const res = await parseReminder(env, text, user.tz, now, pending, await knownFor(env, user));
+  const res = ai ? await parseReminder(env, user, text, now, pending, await knownFor(env, user)) : parseOffline(text, user.tz, now, pending);
   const fullText = pending ? `${pending.text}\n${text}`.slice(-2000) : text;
   // Claude сам отправил дела в бэклог, хотя человек об этом не просил — спрашиваем «когда?», как у дел без срока
   if (res.ok && res.kind === "create" && res.items.length && res.items.every(isBacklogItem) && !BACKLOG_WORDS.test(fullText)) {
@@ -814,6 +814,10 @@ async function runCommand(env: Env, user: UserRow, text: string, cmd: string | u
   if (cmd === "measure") return startMeasure(env, user, null, now);
   if (cmd === "read") return startReading(env, user, null, now);
   if (cmd === "keys") return sendKeys(env, user);
+  if (cmd === "stats" && isAdmin(env, user.id)) {
+    await sendMessage(env, user.id, await statsText(env, now));
+    return;
+  }
   // Сама команда исчезнет из чата — показываем, что было набрано
   if (cmd) await sendMessage(env, user.id, `Не знаю команды /${esc(cmd.slice(0, 40))}. /help — что я умею, /keys — вернуть кнопки внизу.`);
 }

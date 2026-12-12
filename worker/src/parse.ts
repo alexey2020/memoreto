@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { dayParts, fmtDay, fmtMinutes, localDay, localMinutes, normalizeRule, RuleError, type Rule } from "../../shared/schedule";
+import { claude, type AiUser } from "./ai";
 import { normalizeMoney, type Money } from "./money";
 import { esc, sendMessage } from "./telegram";
 import type { Env } from "./types";
@@ -228,20 +229,20 @@ const CLARIFY = "Не понял, что сделать. Напишите, на�
 
 export async function parseReminder(
   env: Env,
+  user: AiUser & { tz: string },
   text: string,
-  tz: string,
   now = Date.now(),
   context?: ParseContext | null,
   known: ParseKnown = { reminders: [], books: [] },
 ): Promise<ParseResult> {
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 25_000 });
+  const client = claude(env, user, { maxRetries: 1, timeout: 25_000 });
   let parsed: z.infer<typeof Parsed> | null;
   try {
     const response = await client.messages.parse({
       model: PARSE_MODEL,
       max_tokens: 6000,
       system: SYSTEM,
-      messages: [{ role: "user", content: promptFor(text, tz, now, context, known) }],
+      messages: [{ role: "user", content: promptFor(text, user.tz, now, context, known) }],
       output_config: { effort: "low", format: zodOutputFormat(Parsed) },
     });
     if (response.stop_reason === "refusal") return { ok: false, message: "Не получилось разобрать. Попробуйте сформулировать иначе или добавьте в приложении (/app)." };

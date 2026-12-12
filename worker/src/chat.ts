@@ -8,6 +8,7 @@ import { describeRule, fmtNext, type Rule } from "../../shared/schedule";
 import { byText } from "./crypto";
 import { decReminders, deleteCategory, deleteReminder, getCategory, getReminder, listCategories, saveReminder, setEnabled, UserError } from "./db";
 import type { Intent, ParseKnown } from "./parse";
+import { setAi } from "./ai";
 import { PRAISE_MODES, PRAISE_TONES } from "./praise";
 import { createBook, getBook, listBooks, recordPage } from "./reading";
 import { REACT_NOTIFY } from "./teams";
@@ -308,15 +309,22 @@ export function settingsView(env: Env, user: UserRow & { react_notify?: string }
     "<b>Настройки</b>",
     "",
     `🌍 Часовой пояс: <b>${esc(user.tz)}</b>`,
+    `✨ ИИ: <b>${user.ai ? "включён" : "выключен"}</b>`,
     `💬 Похвала после «Сделано»: <b>${MODE_LABEL[user.praise_mode] ?? user.praise_mode}</b>, тон — <b>${(TONE_LABEL[user.praise_tone] ?? user.praise_tone).toLowerCase()}</b>`,
     `📚 Цель чтения: <b>${user.reading_goal} стр.</b> в день`,
     `👥 Реакции команды на ваши дела: <b>${(REACT_LABEL[react] ?? react).toLowerCase()}</b>`,
     "",
-    "<i>Для похвалы название дела отправляется в Claude (Anthropic).</i>",
+    user.ai
+      ? "<i>С ИИ ваши фразы вместе со списком дел и книг обрабатывает Claude (Anthropic).</i>"
+      : "<i>Без ИИ ваши тексты в Anthropic не уходят. Пишите проще: «завтра в 10 позвонить маме». Похвала — готовыми фразами.</i>",
     "<i>Приватность и удаление данных — /privacy.</i>",
   ].join("\n");
   const keyboard = {
     inline_keyboard: [
+      [
+        { text: mark(!!user.ai, "✨ ИИ включён"), callback_data: "S:ai:on" },
+        { text: mark(!user.ai, "ИИ выключен"), callback_data: "S:ai:off" },
+      ],
       PRAISE_MODES.map((v) => ({ text: mark(user.praise_mode === v, `💬 ${MODE_LABEL[v]}`), callback_data: `S:pm:${v}` })),
       PRAISE_TONES.map((v) => ({ text: mark(user.praise_tone === v, TONE_LABEL[v]), callback_data: `S:pt:${v}` })),
       [
@@ -381,12 +389,16 @@ export async function handleCategoryButton(env: Env, user: UserRow, data: string
 
 /** Кнопки настроек. "tz" — вызывающий сам показывает выбор пояса. */
 export async function handleSettingsButton(env: Env, user: UserRow, data: string): Promise<"tz" | string | undefined> {
-  const m = /^S:(pm|pt|rg|rn|tz)(?::(-?\w+))?$/.exec(data);
+  const m = /^S:(ai|pm|pt|rg|rn|tz)(?::(-?\w+))?$/.exec(data);
   if (!m) return;
   const v = m[2] ?? "";
   switch (m[1]) {
     case "tz":
       return "tz";
+    case "ai":
+      if (v !== "on" && v !== "off") return;
+      await setAi(env, user.id, v === "on");
+      return v === "on" ? "ИИ включён" : "ИИ выключен";
     case "pm":
       if (!(PRAISE_MODES as readonly string[]).includes(v)) return;
       await env.DB.prepare(`UPDATE users SET praise_mode = ?1, praise_skip = 0 WHERE id = ?2`).bind(v, user.id).run();

@@ -55,6 +55,9 @@ export function Settings(props: { me: Me; reload: () => void }) {
       <h2>Категории</h2>
       <Categories me={me} reload={props.reload} />
 
+      <h2>ИИ</h2>
+      <Ai me={me} reload={props.reload} />
+
       <h2>Похвала</h2>
       <Praise me={me} reload={props.reload} />
 
@@ -82,6 +85,36 @@ const TONE_EXAMPLES: Record<PraiseTone, string> = {
   calm: "Отчёт отправлен. Одним делом меньше.",
   business: "Задача закрыта. Следующая — по плану.",
 };
+
+const AI_OPTIONS = [
+  { value: "on", label: "Включён" },
+  { value: "off", label: "Выключен" },
+];
+
+function Ai(props: { me: Me; reload: () => void }) {
+  const [on, setOn] = useState(props.me.ai);
+  const save = async (next: boolean) => {
+    setOn(next);
+    try {
+      await api.setAi(next);
+      haptic();
+      props.reload();
+    } catch (e) {
+      setOn(!next);
+      flash((e as Error).message);
+    }
+  };
+  return (
+    <>
+      <Chips options={AI_OPTIONS} value={on ? "on" : "off"} onChange={(v) => save(v === "on")} />
+      <p className="hint">
+        {on
+          ? "Claude (Anthropic) разбирает фразы, которые вы пишете боту, подбирает похвалу и категории для бэклога. Вместе с фразой он получает список ваших дел и книг."
+          : "Ваши тексты в Anthropic не уходят. Бот понимает фразы попроще: «завтра в 10 позвонить маме». Изменить дело словами нельзя, только кнопками."}
+      </p>
+    </>
+  );
+}
 
 function Praise(props: { me: Me; reload: () => void }) {
   const [mode, setMode] = useState(props.me.praise.mode);
@@ -112,7 +145,7 @@ function Praise(props: { me: Me; reload: () => void }) {
           <p className="field-label">Тон</p>
           <Chips options={TONE_OPTIONS} value={tone} onChange={(t) => save(mode, t)} />
           <p className="hint">Например: «{TONE_EXAMPLES[tone]}»</p>
-          <p className="hint">Чтобы похвала подходила к делу, название дела отправляется в Claude (Anthropic). Если это нежелательно, выключите похвалу.</p>
+          {!props.me.ai && <p className="hint">ИИ выключен, поэтому похвала — готовыми фразами.</p>}
         </>
       )}
     </>

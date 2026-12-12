@@ -22,6 +22,12 @@ database_name = "reminder-bot"
 database_id = "06093677-5c1a-4ce9-ac54-90cb527aaf56"
 migrations_dir = "worker/migrations"
 
+# Суммы посещений веб-версии для /stats. Если её нет в вашем аккаунте Cloudflare, уберите этот блок
+[[services]]
+binding = "WEB"
+service = "memoreto-web"
+entrypoint = "Stats"
+
 # Раз в минуту: создаём срабатывания и рассылаем напоминания
 [triggers]
 crons = ["* * * * *"]

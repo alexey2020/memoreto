@@ -11,6 +11,8 @@ import { decReminders, deleteReminder, getCategory, getReminder, listCategories,
 import { getOcc, canPostpone, isAllDay, markDone, postponeAllDay } from "./notify";
 import { praiseAfterDone } from "./praise";
 import { moneyLine, parseMoney } from "./money";
+import { aiOn } from "./ai";
+import { ruleOffline } from "./offline";
 import { parseReminder } from "./parse";
 import { nextShare, saveShare, shareButton, shareLine, shareOfRow, shareToast } from "./share";
 import { ESTIMATES, estimateMark, fmtEstimate } from "./estimate";
@@ -749,28 +751,31 @@ export async function handleCardText(env: Env, user: UserRow, text: string, user
     await done("ok");
     return true;
   }
-  // Расписание разбирает модель — это одно сообщение из дневного лимита
-  if (!env.ANTHROPIC_API_KEY) {
-    await done(null, "Менять расписание словами сейчас нельзя — откройте дело в приложении (/app).");
-    return true;
-  }
-  if (!(await takeParseQuota(env, user, now))) {
-    await done(null, `На сегодня лимит в ${LIMITS.parsesPerDay} сообщений исчерпан — расписание можно поменять в приложении (/app).`);
-    return true;
-  }
-  await tg(env, "sendChatAction", { chat_id: user.id, action: "typing" });
-  const ruleText = describeRule(JSON.parse(r.rule) as Rule);
-  const res = await parseReminder(env, `Измени расписание напоминания «${r.title}» (#${r.id}): ${text.slice(0, 300)}`, user.tz, now, null, {
-    reminders: [{ id: r.id, title: r.title, ruleText, enabled: !!r.enabled }],
-    books: [],
-  });
   let rule: Rule | null = null;
-  if (res.ok && res.kind === "update" && res.id === r.id) rule = res.rule;
-  else if (res.ok && res.kind === "create" && res.items.length === 1) rule = res.items[0].rule;
+  let why = "Не понял расписание. Попробуйте сказать иначе.";
+  if (!aiOn(env, user)) {
+    rule = ruleOffline(text.slice(0, 300), user.tz, now);
+    why = "Не понял расписание. Напишите проще, например «завтра в 10» или «каждый день в 9».";
+  } else {
+    // Расписание разбирает модель — это одно сообщение из дневного лимита
+    if (!(await takeParseQuota(env, user, now))) {
+      await done(null, `На сегодня лимит в ${LIMITS.parsesPerDay} сообщений исчерпан — расписание можно поменять в приложении (/app).`);
+      return true;
+    }
+    await tg(env, "sendChatAction", { chat_id: user.id, action: "typing" });
+    const ruleText = describeRule(JSON.parse(r.rule) as Rule);
+    const res = await parseReminder(env, user, `Измени расписание напоминания «${r.title}» (#${r.id}): ${text.slice(0, 300)}`, now, null, {
+      reminders: [{ id: r.id, title: r.title, ruleText, enabled: !!r.enabled }],
+      books: [],
+    });
+    if (res.ok && res.kind === "update" && res.id === r.id) rule = res.rule;
+    else if (res.ok && res.kind === "create" && res.items.length === 1) rule = res.items[0].rule;
+    else if (!res.ok) why = esc(res.message);
+  }
   if (!rule) {
     // Оставляем карточку в ожидании — можно сразу написать иначе
     await setMode(env, card.id, "rule", now);
-    await showCard(env, user, card, now, res.ok ? "Не понял расписание. Попробуйте сказать иначе." : esc(res.message));
+    await showCard(env, user, card, now, why);
     return true;
   }
   card.mode = "confirm";

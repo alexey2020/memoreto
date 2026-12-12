@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { fmtDay, fmtMinutes, localDay, localMinutes } from "../../shared/schedule";
+import { aiOn, claude, type AiUser } from "./ai";
 import { logEvent } from "./db";
 import type { OccFull } from "./notify";
 import { editMessage, esc, type Keyboard } from "./telegram";
@@ -23,7 +24,7 @@ export function shouldPraise(mode: string, skip: number, rand = Math.random()): 
 }
 
 /**
- * Готовые фразы — когда нет ключа Claude, кончился дневной лимит или API не ответил.
+ * Готовые фразы — когда ИИ выключен, нет ключа Claude, кончился дневной лимит или API не ответил.
  * Без глаголов прошедшего времени про пользователя: пол мы не знаем.
  */
 export const TEMPLATES: Record<PraiseTone, string[]> = {
@@ -118,8 +119,8 @@ export function cleanPraise(raw: string): string | null {
   return s;
 }
 
-export async function generatePraise(env: Env, tone: PraiseTone, c: PraiseContext): Promise<string | null> {
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 0, timeout: 10_000 });
+export async function generatePraise(env: Env, user: AiUser, tone: PraiseTone, c: PraiseContext): Promise<string | null> {
+  const client = claude(env, user, { maxRetries: 0, timeout: 10_000 });
   try {
     const res = await client.messages.create({
       model: PRAISE_MODEL,
@@ -166,6 +167,7 @@ async function praiseContext(env: Env, o: OccFull, now: number): Promise<PraiseC
 }
 
 interface PraiseSettings {
+  ai: number;
   praise_mode: string;
   praise_tone: string;
   praise_skip: number;
@@ -182,7 +184,7 @@ interface PraiseSettings {
 export async function praiseAfterDone(env: Env, o: OccFull, doneText: string, now: number, rand = Math.random(), kb?: Keyboard, show?: (praise: string) => Promise<unknown>): Promise<void> {
   if (!o.message_id && !show) return;
   try {
-    const u = await env.DB.prepare(`SELECT praise_mode, praise_tone, praise_skip, praise_day, praise_count FROM users WHERE id = ?1`)
+    const u = await env.DB.prepare(`SELECT ai, praise_mode, praise_tone, praise_skip, praise_day, praise_count FROM users WHERE id = ?1`)
       .bind(o.user_id)
       .first<PraiseSettings>();
     if (!u || u.praise_mode === "off") return;
@@ -195,9 +197,9 @@ export async function praiseAfterDone(env: Env, o: OccFull, doneText: string, no
     let used = u.praise_day === day ? u.praise_count : 0;
 
     let text: string | null = null;
-    if (env.ANTHROPIC_API_KEY && used < LIMITS.praisesPerDay) {
+    if (aiOn(env, u) && used < LIMITS.praisesPerDay) {
       used++;
-      text = await generatePraise(env, tone, await praiseContext(env, o, now));
+      text = await generatePraise(env, u, tone, await praiseContext(env, o, now));
     }
     const source = text ? "ai" : "template";
     text ??= pickTemplate(tone, rand);

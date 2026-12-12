@@ -3250,3 +3250,81 @@ describe("оценка времени", () => {
     expect(shown().text).toMatch(/Дождаться ответа\n/);
   });
 });
+
+describe("выключатель ИИ", () => {
+  const NORA = 9101;
+  const D = "2026-12-21";
+  const draft = () => of("sendMessage").concat(of("editMessageText")).length && shown().text;
+  let before = 0;
+
+  it("выключили — фразы разбирает сам бот, к Claude ни одного запроса", async () => {
+    now = msk("10:00", D);
+    vi.setSystemTime(now);
+    await dm(NORA, "/start");
+    await press(NORA, "tz:Europe/Moscow");
+    await dm(NORA, "/settings");
+    expect(shown().text).toContain("ИИ: <b>включён");
+    await press(NORA, "S:ai:off", await screenOf(NORA));
+    expect(shown().text).toContain("ИИ: <b>выключен");
+    expect((await call(NORA, "GET", "/me")).json.ai).toBe(false);
+    before = claudeCalls;
+
+    await dm(NORA, "завтра в 10 позвонить маме");
+    expect(draft()).toContain("Позвонить маме");
+    expect(draft()).toContain("10:00");
+    await press(NORA, shown().reply_markup.inline_keyboard[0][0].callback_data, (await dialogOf(NORA))!);
+    const r = (await call(NORA, "GET", "/reminders")).json.reminders.find((x: any) => x.title === "Позвонить маме");
+    expect(r.rule).toMatchObject({ type: "once", date: "2026-12-22", times: ["10:00"] });
+  });
+
+  it("вопрос «Когда сделать?» и ответ на него, несколько строк, приказы и вопрос о дне", async () => {
+    await dm(NORA, "полить цветы");
+    expect(draft()).toContain("Когда сделать?");
+    await dm(NORA, "послезавтра в 9");
+    expect(draft()).toContain("Полить цветы");
+    expect(draft()).toContain("09:00");
+    await dm(NORA, "завтра купить хлеб\nкаждый понедельник в 9 вынести мусор");
+    expect(draft()).toMatch(/Купить хлеб[\s\S]*Вынести мусор/);
+    await dm(NORA, "перенеси цветы на 10");
+    expect(draft()).toContain("Без ИИ изменить дело словами не получится");
+    await dm(NORA, "что у меня завтра?");
+    expect(draft()).toContain("Позвонить маме");
+  });
+
+  it("бэклог с категориями и похвала тоже без Claude", async () => {
+    await call(NORA, "POST", "/categories", { name: "Дом", color: "#0090ff" });
+    await dm(NORA, "в бэклог: помыть окна, разобрать шкаф");
+    expect(draft()).toContain("в бэклог");
+    await call(NORA, "PUT", "/me/praise", { mode: "always", tone: "calm" });
+    const id = (await call(NORA, "POST", "/reminders", { title: "Секретное дело", rule: { type: "once", date: D, times: ["11:00"] } })).json.id;
+    await run(msk("11:00", D));
+    const occ = (await env.DB.prepare(`SELECT id FROM occurrences WHERE reminder_id = ?1`).bind(id).first<{ id: number }>())!.id;
+    await press(NORA, `d:${occ}`, msgSeq);
+    expect((await env.DB.prepare(`SELECT state FROM occurrences WHERE id = ?1`).bind(occ).first<any>()).state).toBe("done");
+    expect(claudeCalls).toBe(before);
+  });
+
+  it("включили обратно — снова Claude", async () => {
+    expect((await call(NORA, "PUT", "/me/ai", { on: "да" })).status).toBe(400);
+    expect((await call(NORA, "PUT", "/me/ai", { on: true })).json.ai).toBe(true);
+    await dm(NORA, "завтра в 10 зарядка");
+    expect(claudeCalls).toBeGreaterThan(before);
+  });
+});
+
+describe("/stats", () => {
+  it("отвечает только разработчику и только числами", async () => {
+    env.WEB = { counts: async () => ({ day: 1, prevDay: 2, week: 3, prevWeek: 4, month: 5, prevMonth: 6 }) };
+    await dm(9101, "/stats");
+    expect(lastShownTo(9101).text).toContain("Не знаю команды");
+    await dm(999, "/stats");
+    const t = lastShownTo(999).text;
+    expect(t).toContain("Этот месяц: <b>5</b> · прошлый 6");
+    expect(t).not.toMatch(/U\d{3}|Позвонить|Секретное/);
+    const people = Number(/Сегодня: <b>(\d+)/.exec(t)![1]);
+    expect(people).toBeGreaterThan(0);
+    env.WEB = { counts: async () => { throw new Error("нет связи"); } };
+    await dm(999, "/stats");
+    expect(lastShownTo(999).text).toContain("Сейчас не получилось узнать");
+  });
+});
