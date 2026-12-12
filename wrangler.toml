@@ -1,0 +1,33 @@
+name = "reminder-bot"
+main = "worker/src/index.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+# Старый адрес не выключать: на нём вебхук Telegram, вебхуки колец и кнопки в старых сообщениях
+workers_dev = true
+routes = [
+  { pattern = "memoreto.me", custom_domain = true },
+  { pattern = "www.memoreto.me", custom_domain = true },
+]
+
+[assets]
+directory = "web/dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+# Страницы сайта и приложения раздаёт worker/src/site.ts
+run_worker_first = ["/api/*", "/bot/*", "/", "/about", "/about/*", "/planning", "/planning/", "/privacy", "/privacy/", "/changelog", "/changelog/", "/app", "/app/"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "reminder-bot"
+database_id = "06093677-5c1a-4ce9-ac54-90cb527aaf56"
+migrations_dir = "worker/migrations"
+
+# Раз в минуту: создаём срабатывания и рассылаем напоминания
+[triggers]
+crons = ["* * * * *"]
+
+# Секреты (ADMIN_ID — Telegram id того, кому приходит обратная связь, BOT_TOKEN, WEBHOOK_SECRET, BOT_USERNAME, APP_URL, ANTHROPIC_API_KEY) задаются
+# через scripts/setup.sh, локальные значения лежат в .dev.vars
+
+[observability]
+enabled = true

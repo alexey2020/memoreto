@@ -1,0 +1,7 @@
+node_modules
+web/dist
+.wrangler
+.test-state
+*.log
+.dev.vars
+.claude/settings.local.json

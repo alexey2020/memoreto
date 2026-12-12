@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Политика приватности — Memoreto</title>
+    <meta name="description" content="Как бот Memoreto хранит и защищает ваши данные" />
+    <meta property="og:title" content="Memoreto — напоминалка в Telegram" />
+    <meta property="og:description" content="Как бот Memoreto хранит и защищает ваши данные" />
+    <meta name="theme-color" content="#2b7de9" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/icon-64.png" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="canonical" href="https://memoreto.me/privacy/" />
+    <meta property="og:url" content="https://memoreto.me/privacy/" />
+    <meta property="og:image" content="https://memoreto.me/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      :root {
+        --bg: #f6f7fb;
+        --surface: #ffffff;
+        --surface-2: #eef1f7;
+        --text: #15171c;
+        --muted: #5d6472;
+        --line: #e1e5ee;
+        --accent: #2b7de9;
+        --accent-ink: #ffffff;
+        --accent-soft: #e5effd;
+        --bubble-me: #dff3d6;
+        --ok: #2f9e5b;
+        --shadow: 0 10px 30px rgba(20, 30, 60, 0.08);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f1115;
+          --surface: #181b21;
+          --surface-2: #20242c;
+          --text: #eef0f4;
+          --muted: #9aa2b1;
+          --line: #2a2f39;
+          --accent: #4c95f5;
+          --accent-soft: #1b2a40;
+          --bubble-me: #2c4a2a;
+          --ok: #4cc27c;
+          --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      }
+      a { color: var(--accent); }
+      .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+      section { padding: 56px 0; }
+      h1, h2, h3 { line-height: 1.2; margin: 0 0 12px; letter-spacing: -0.01em; }
+      h1 { font-size: clamp(32px, 6vw, 52px); }
+      h2 { font-size: clamp(26px, 4vw, 36px); }
+      h3 { font-size: 19px; }
+      p { margin: 0 0 12px; }
+      .muted { color: var(--muted); }
+      .eyebrow { display: inline-block; font-weight: 600; color: var(--accent); background: var(--accent-soft); padding: 4px 12px; border-radius: 999px; font-size: 14px; margin-bottom: 18px; }
+      .btn { display: inline-flex; align-items: center; gap: 10px; background: var(--accent); color: var(--accent-ink); text-decoration: none; font-weight: 600; padding: 14px 24px; border-radius: 14px; font-size: 17px; }
+      .btn:hover { filter: brightness(1.06); }
+      .btn svg { width: 20px; height: 20px; }
+      .sub-cta { font-size: 14px; margin-top: 10px; }
+
+      /* Шапка */
+      header { padding: 18px 0; }
+      header .wrap { display: flex; align-items: center; justify-content: space-between; }
+      .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; text-decoration: none; color: var(--text); }
+      .logo-mark { width: 32px; height: 32px; border-radius: 10px; display: block; }
+      header .btn { padding: 9px 16px; font-size: 15px; border-radius: 11px; }
+      .nav { display: flex; gap: 18px; margin-left: auto; margin-right: 18px; }
+      .nav-link { color: var(--muted); text-decoration: none; font-weight: 600; font-size: 15px; white-space: nowrap; }
+      .nav-link:hover, .nav-link[aria-current] { color: var(--text); }
+      @media (max-width: 720px) {
+        header .wrap { flex-wrap: wrap; row-gap: 10px; }
+        .nav { order: 3; width: 100%; margin: 0; gap: 16px; }
+        .nav-link { font-size: 14px; }
+      }
+
+      /* Первый экран */
+      .hero { padding-top: 24px; }
+      .hero .wrap { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 48px; align-items: center; }
+      .hero p.lead { font-size: 20px; color: var(--muted); max-width: 34ch; margin-bottom: 24px; }
+
+      /* Макет чата */
+      .phone { background: var(--surface); border: 1px solid var(--line); border-radius: 28px; padding: 18px 14px; box-shadow: var(--shadow); max-width: 380px; justify-self: center; width: 100%; }
+      .chat-head { display: flex; align-items: center; gap: 10px; padding: 0 6px 14px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+      .chat-head .logo-mark { width: 36px; height: 36px; }
+      .chat-head b { display: block; font-size: 15px; }
+      .chat-head span { font-size: 13px; color: var(--muted); }
+      .msg { max-width: 88%; padding: 9px 12px; border-radius: 16px; margin-bottom: 8px; font-size: 15px; line-height: 1.4; }
+      .msg.me { background: var(--bubble-me); margin-left: auto; border-bottom-right-radius: 6px; }
+      .msg.bot { background: var(--surface-2); border-bottom-left-radius: 6px; }
+      .msg .meta { font-size: 13px; color: var(--muted); display: block; margin-top: 2px; }
+      .msg i { color: var(--muted); }
+      .kb { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-width: 88%; margin: -2px 0 12px; }
+      .kb span { background: var(--surface-2); border-radius: 10px; text-align: center; padding: 7px 4px; font-size: 14px; font-weight: 500; color: var(--accent); }
+      .kb.one { grid-template-columns: 1fr; }
+
+      /* Как это работает */
+      .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 28px; counter-reset: s; }
+      .step { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 22px; }
+      .step::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; margin-bottom: 14px; }
+      .quote { display: inline-block; background: var(--surface-2); border-radius: 10px; padding: 2px 8px; font-size: 15px; margin: 2px 0; }
+
+      /* Возможности */
+      .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 28px; }
+      .card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 22px; }
+      .card .ico { font-size: 26px; margin-bottom: 10px; display: block; }
+      .card p { color: var(--muted); font-size: 16px; }
+      .card ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 15px; }
+      .card li { margin-bottom: 3px; }
+      .guide { display: grid; gap: 12px; margin-top: 28px; }
+      .guide details { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 18px 22px; }
+      .guide summary { cursor: pointer; font-weight: 700; font-size: 18px; list-style-position: outside; }
+      .guide details[open] summary { margin-bottom: 8px; }
+      .guide ol, .guide ul { margin: 6px 0 0; padding-left: 22px; color: var(--muted); font-size: 16px; }
+      .guide li { margin-bottom: 6px; }
+      .guide p { color: var(--muted); font-size: 16px; margin: 8px 0 0; }
+      .changelog { margin-top: 28px; display: grid; gap: 14px; }
+      .release { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 18px 22px; }
+      .release time { display: block; font-size: 14px; color: var(--accent); font-weight: 700; margin-bottom: 6px; }
+      .release ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 16px; }
+      .release li { margin-bottom: 5px; }
+      .release b { color: var(--text); font-weight: 600; }
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+      .chip { font-size: 14px; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); }
+      .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+
+      /* Похвала */
+      .praise { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 28px; }
+      .tone { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 20px; }
+      .tone h3 { font-size: 16px; color: var(--muted); font-weight: 600; margin-bottom: 12px; }
+      .tone .msg { max-width: 100%; margin: 0; }
+
+      /* Приватность и планы */
+      .split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 28px; }
+      .soon { display: inline-block; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; margin-left: 6px; vertical-align: 3px; }
+
+      /* Финал */
+      .final { text-align: center; }
+      .final .box { background: var(--surface); border: 1px solid var(--line); border-radius: 28px; padding: 44px 24px; box-shadow: var(--shadow); }
+      .final p { color: var(--muted); max-width: 46ch; margin: 0 auto 22px; }
+      footer { padding: 28px 0 40px; color: var(--muted); font-size: 14px; text-align: center; }
+
+      @media (max-width: 860px) {
+        .hero .wrap, .split { grid-template-columns: 1fr; }
+        .grid, .praise, .steps { grid-template-columns: 1fr 1fr; }
+        section { padding: 40px 0; }
+      }
+      @media (max-width: 560px) {
+        .grid, .praise, .steps { grid-template-columns: 1fr; }
+        header .btn { display: none; }
+        .hero p.lead { font-size: 18px; }
+      }
+      .policy { max-width: 720px; }
+      .policy h2 { margin-top: 36px; }
+      .policy table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 15px; }
+      .policy th, .policy td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid rgba(127,127,127,.25); }
+      .policy li { margin: 6px 0; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <a class="logo" href="/"><img class="logo-mark" src="/icon-180.png" alt="" />Memoreto</a>
+        <nav class="nav" aria-label="Разделы сайта">
+          <a class="nav-link" href="/planning/">Как всё успевать</a>
+          <a class="nav-link" href="/changelog/">Что нового</a>
+          <a class="nav-link" href="/privacy/" aria-current="page">Приватность</a>
+        </nav>
+        <a class="btn" href="https://t.me/memoreto_bot">Открыть бота</a>
+      </div>
+    </header>
+    <main>
+      <section>
+        <div class="wrap policy">
+          <h1>Политика приватности</h1>
+          <p class="muted">Действует с 6 декабря 2026 года. Коротко то же самое бот присылает по команде /privacy.</p>
+
+          <h2>Главное</h2>
+          <ul>
+            <li>Названия ваших дел, суммы в денежных делах, названия категорий, книг и замеров хранятся в базе <b>зашифрованными</b>.</li>
+            <li>Команды видят только то, что вы сами открыли. По умолчанию — «✅ Дело сделано», без названия.</li>
+            <li>Данные не продаются, не используются для рекламы и не передаются никому, кроме сервисов, без которых бот не работает (список ниже).</li>
+            <li>Удалить все свои данные можно в любой момент командой /delete_me.</li>
+          </ul>
+
+          <h2>Что хранится и в каком виде</h2>
+          <table>
+            <tr><th>Зашифровано</th><th>Открыто</th></tr>
+            <tr>
+              <td>названия и заметки дел; суммы в денежных делах и сколько заплачено; названия категорий; список покупок; названия книг и авторы; названия, единицы и подсказки замеров; черновики фраз; тексты обратной связи; названия команд</td>
+              <td>ваш Telegram id, имя и @username из Telegram; часовой пояс; расписание и время срабатываний; отметки «сделано» и «отложено»; числа замеров и прочитанные страницы; состав команд и реакции; настройки</td>
+            </tr>
+          </table>
+          <p>Открытое нужно, чтобы бот работал: по расписанию он каждую минуту находит, кому пора напомнить. Без названий эти данные почти ничего не говорят — «в 09:00 каждый день, сделано» не раскрывает, что именно сделано.</p>
+
+          <h2>Как устроено шифрование</h2>
+          <ul>
+            <li>Алгоритм AES-GCM, ключ 256 бит. У каждого пользователя свой ключ, выведенный из общего секрета; у каждой команды — свой.</li>
+            <li>Общий секрет хранится в секретах Cloudflare, отдельно от базы. Копия базы без него бесполезна.</li>
+            <li>Расшифровка происходит на сервере только в момент, когда название действительно нужно: чтобы прислать напоминание, показать список или ленту команды.</li>
+            <li>Записи, сохранённые до включения шифрования (до 6 декабря 2026), зашифрованы автоматически. В резервных снимках базы Cloudflare они остаются открытыми до 30 дней, после чего снимки удаляются.</li>
+          </ul>
+
+          <h2>Кто ещё видит данные</h2>
+          <ul>
+            <li><b>Telegram</b> — вся переписка с ботом хранится на серверах Telegram, как любой чат.</li>
+            <li><b>Anthropic (модель Claude)</b> — получает фразы, которые вы пишете боту, чтобы понять, что и когда напомнить, и названия дел, чтобы подобрать похвалу после «Сделано». По условиям Anthropic данные, переданные через API, не используются для обучения моделей. Похвалу можно выключить в /settings, а дела — добавлять в приложении без разбора фраз.</li>
+            <li><b>Cloudflare</b> — на его серверах работает бот и хранится база.</li>
+            <li><b>Сервис курсов валют</b> (currency-api, запасной — open.er-api) — если дело переводит сумму по курсу, бот в момент напоминания запрашивает курс пары валют, например рубль к евро. Сервису уходит только пара валют — ни суммы, ни названия, ни кто вы.</li>
+            <li><b>Участники ваших команд</b> — видят выполненные дела так, как вы настроили: у каждого дела это выбирается кнопкой «👥 Команде» в его карточке, а новые дела скрыты, пока вы их не откроете. Пропуски и отложенное не видит никто.</li>
+          </ul>
+
+          <h2>Что может разработчик — честно</h2>
+          <ul>
+            <li>Открыв базу, разработчик видит только зашифрованные названия, а также открытые данные из таблицы выше.</li>
+            <li>Обратную связь, которую вы отправляете кнопкой «💬 Обратная связь», разработчик читает — для этого она и нужна.</li>
+            <li>Технически тот, кто выкладывает код бота на сервер, мог бы изменить код так, чтобы читать названия. Защитить от этого полностью нельзя ни один бот, который сам присылает напоминания: в момент отправки сервер должен знать текст. Поэтому <a href="https://github.com/alexey2020/memoreto">код бота опубликован на GitHub</a>: в нём видно, что и как шифруется. Проверить со стороны, что на сервере работает именно этот код, нельзя — здесь приходится верить разработчику.</li>
+          </ul>
+
+          <h2>Удаление данных</h2>
+          <p>Команда /delete_me удаляет всё: напоминания и их историю, категории, список покупок, книги и журнал чтения, замеры, черновики, переписку обратной связи, участие в командах и реакции. Команды, которые вы создали, переходят к самому давнему участнику. Удаление необратимо. Переписка в самом чате с ботом остаётся в Telegram — её можно очистить в Telegram.</p>
+
+          <h2>Вопросы</h2>
+          <p>Пишите через кнопку «💬 Обратная связь» в боте — ответит разработчик.</p>
+          <p class="muted">Об изменениях этой политики — в разделе <a href="/changelog/">«Что нового»</a>.</p>
+        </div>
+      </section>
+    </main>
+    <footer>Memoreto — бот-напоминалка для Telegram · <a href="https://t.me/memoreto_bot">@memoreto_bot</a> · <a href="/privacy/">Политика приватности</a> · <a href="https://github.com/alexey2020/memoreto">Код на GitHub</a></footer>
+  </body>
+</html>

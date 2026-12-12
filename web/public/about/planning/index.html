@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Как всё успевать — Memoreto</title>
+    <meta name="description" content="Как планировать день и неделю с ботом Memoreto: бэклог, три списка, оценка времени, просроченные дела и привычки" />
+    <meta property="og:title" content="Как всё успевать — Memoreto" />
+    <meta property="og:description" content="Как планировать день и неделю с ботом Memoreto: бэклог, три списка, оценка времени, просроченные дела и привычки" />
+    <meta name="theme-color" content="#2b7de9" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/icon-64.png" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="canonical" href="https://memoreto.me/planning/" />
+    <meta property="og:url" content="https://memoreto.me/planning/" />
+    <meta property="og:image" content="https://memoreto.me/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      :root {
+        --bg: #f6f7fb;
+        --surface: #ffffff;
+        --surface-2: #eef1f7;
+        --text: #15171c;
+        --muted: #5d6472;
+        --line: #e1e5ee;
+        --accent: #2b7de9;
+        --accent-ink: #ffffff;
+        --accent-soft: #e5effd;
+        --bubble-me: #dff3d6;
+        --ok: #2f9e5b;
+        --shadow: 0 10px 30px rgba(20, 30, 60, 0.08);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f1115;
+          --surface: #181b21;
+          --surface-2: #20242c;
+          --text: #eef0f4;
+          --muted: #9aa2b1;
+          --line: #2a2f39;
+          --accent: #4c95f5;
+          --accent-soft: #1b2a40;
+          --bubble-me: #2c4a2a;
+          --ok: #4cc27c;
+          --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      }
+      a { color: var(--accent); }
+      .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+      section { padding: 56px 0; }
+      h1, h2, h3 { line-height: 1.2; margin: 0 0 12px; letter-spacing: -0.01em; }
+      h1 { font-size: clamp(32px, 6vw, 52px); }
+      h2 { font-size: clamp(26px, 4vw, 36px); }
+      h3 { font-size: 19px; }
+      p { margin: 0 0 12px; }
+      .muted { color: var(--muted); }
+      .eyebrow { display: inline-block; font-weight: 600; color: var(--accent); background: var(--accent-soft); padding: 4px 12px; border-radius: 999px; font-size: 14px; margin-bottom: 18px; }
+      .btn { display: inline-flex; align-items: center; gap: 10px; background: var(--accent); color: var(--accent-ink); text-decoration: none; font-weight: 600; padding: 14px 24px; border-radius: 14px; font-size: 17px; }
+      .btn:hover { filter: brightness(1.06); }
+      .btn svg { width: 20px; height: 20px; }
+      .sub-cta { font-size: 14px; margin-top: 10px; }
+
+      /* Шапка */
+      header { padding: 18px 0; }
+      header .wrap { display: flex; align-items: center; justify-content: space-between; }
+      .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; text-decoration: none; color: var(--text); }
+      .logo-mark { width: 32px; height: 32px; border-radius: 10px; display: block; }
+      header .btn { padding: 9px 16px; font-size: 15px; border-radius: 11px; }
+      .nav { display: flex; gap: 18px; margin-left: auto; margin-right: 18px; }
+      .nav-link { color: var(--muted); text-decoration: none; font-weight: 600; font-size: 15px; white-space: nowrap; }
+      .nav-link:hover, .nav-link[aria-current] { color: var(--text); }
+      @media (max-width: 720px) {
+        header .wrap { flex-wrap: wrap; row-gap: 10px; }
+        .nav { order: 3; width: 100%; margin: 0; gap: 16px; }
+        .nav-link { font-size: 14px; }
+      }
+
+      /* Первый экран */
+      .hero { padding-top: 24px; }
+      .hero .wrap { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 48px; align-items: center; }
+      .hero p.lead { font-size: 20px; color: var(--muted); max-width: 34ch; margin-bottom: 24px; }
+
+      /* Макет чата */
+      .phone { background: var(--surface); border: 1px solid var(--line); border-radius: 28px; padding: 18px 14px; box-shadow: var(--shadow); max-width: 380px; justify-self: center; width: 100%; }
+      .chat-head { display: flex; align-items: center; gap: 10px; padding: 0 6px 14px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+      .chat-head .logo-mark { width: 36px; height: 36px; }
+      .chat-head b { display: block; font-size: 15px; }
+      .chat-head span { font-size: 13px; color: var(--muted); }
+      .msg { max-width: 88%; padding: 9px 12px; border-radius: 16px; margin-bottom: 8px; font-size: 15px; line-height: 1.4; }
+      .msg.me { background: var(--bubble-me); margin-left: auto; border-bottom-right-radius: 6px; }
+      .msg.bot { background: var(--surface-2); border-bottom-left-radius: 6px; }
+      .msg .meta { font-size: 13px; color: var(--muted); display: block; margin-top: 2px; }
+      .msg i { color: var(--muted); }
+      .kb { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-width: 88%; margin: -2px 0 12px; }
+      .kb span { background: var(--surface-2); border-radius: 10px; text-align: center; padding: 7px 4px; font-size: 14px; font-weight: 500; color: var(--accent); }
+      .kb.one { grid-template-columns: 1fr; }
+
+      /* Как это работает */
+      .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 28px; counter-reset: s; }
+      .step { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 22px; }
+      .step::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; margin-bottom: 14px; }
+      .quote { display: inline-block; background: var(--surface-2); border-radius: 10px; padding: 2px 8px; font-size: 15px; margin: 2px 0; }
+
+      /* Возможности */
+      .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 28px; }
+      .card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 22px; }
+      .card .ico { font-size: 26px; margin-bottom: 10px; display: block; }
+      .card p { color: var(--muted); font-size: 16px; }
+      .card ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 15px; }
+      .card li { margin-bottom: 3px; }
+      .guide { display: grid; gap: 12px; margin-top: 28px; }
+      .guide details { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 18px 22px; }
+      .guide summary { cursor: pointer; font-weight: 700; font-size: 18px; list-style-position: outside; }
+      .guide details[open] summary { margin-bottom: 8px; }
+      .guide ol, .guide ul { margin: 6px 0 0; padding-left: 22px; color: var(--muted); font-size: 16px; }
+      .guide li { margin-bottom: 6px; }
+      .guide p { color: var(--muted); font-size: 16px; margin: 8px 0 0; }
+      .changelog { margin-top: 28px; display: grid; gap: 14px; }
+      .release { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 18px 22px; }
+      .release time { display: block; font-size: 14px; color: var(--accent); font-weight: 700; margin-bottom: 6px; }
+      .release ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 16px; }
+      .release li { margin-bottom: 5px; }
+      .release b { color: var(--text); font-weight: 600; }
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+      .chip { font-size: 14px; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); }
+      .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+
+      /* Похвала */
+      .praise { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 28px; }
+      .tone { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 20px; }
+      .tone h3 { font-size: 16px; color: var(--muted); font-weight: 600; margin-bottom: 12px; }
+      .tone .msg { max-width: 100%; margin: 0; }
+
+      /* Приватность и планы */
+      .split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 28px; }
+      .soon { display: inline-block; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; margin-left: 6px; vertical-align: 3px; }
+
+      /* Финал */
+      .final { text-align: center; }
+      .final .box { background: var(--surface); border: 1px solid var(--line); border-radius: 28px; padding: 44px 24px; box-shadow: var(--shadow); }
+      .final p { color: var(--muted); max-width: 46ch; margin: 0 auto 22px; }
+      footer { padding: 28px 0 40px; color: var(--muted); font-size: 14px; text-align: center; }
+
+      @media (max-width: 860px) {
+        .hero .wrap, .split { grid-template-columns: 1fr; }
+        .grid, .praise, .steps { grid-template-columns: 1fr 1fr; }
+        section { padding: 40px 0; }
+      }
+      @media (max-width: 560px) {
+        .grid, .praise, .steps { grid-template-columns: 1fr; }
+        header .btn { display: none; }
+        .hero p.lead { font-size: 18px; }
+      }
+          /* Приёмы */
+      .intro { padding-bottom: 16px; }
+      .intro h1 { font-size: clamp(32px, 6vw, 48px); }
+      .intro p { max-width: 62ch; }
+      .toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+      .toc a { text-decoration: none; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-size: 15px; }
+      .toc a:hover { border-color: var(--accent); }
+      .tips { display: grid; gap: 18px; }
+      .tip { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 26px; display: grid; grid-template-columns: 1.35fr 1fr; gap: 32px; align-items: start; scroll-margin-top: 16px; }
+      .tip > * { min-width: 0; }
+      .tip h2 { font-size: 24px; }
+      .tip ul { margin: 0 0 12px; padding-left: 20px; }
+      .tip li { margin-bottom: 6px; }
+      .tip .trap { color: var(--muted); font-size: 16px; border-top: 1px solid var(--line); padding-top: 12px; margin: 16px 0 0; }
+      .tip .trap b { color: var(--text); }
+      .demo { border: 1px solid var(--line); border-radius: 18px; padding: 14px; background: var(--bg); }
+      .demo .msg, .demo .kb { max-width: 100%; }
+      .demo .msg.me { width: fit-content; max-width: 92%; }
+      .demo .msg { margin-bottom: 8px; }
+      .demo > :last-child { margin-bottom: 0; }
+      .kb.three { grid-template-columns: repeat(3, 1fr); }
+      .kb.six { grid-template-columns: repeat(6, 1fr); gap: 4px; }
+      .kb.three span, .kb.six span { font-size: 13px; }
+      .rhythm { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 24px; }
+      @media (max-width: 860px) { .tip { grid-template-columns: 1fr; gap: 18px; padding: 22px; } .rhythm { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <a class="logo" href="/"><img class="logo-mark" src="/icon-180.png" alt="" />Memoreto</a>
+        <nav class="nav" aria-label="Разделы сайта">
+          <a class="nav-link" href="/planning/" aria-current="page">Как всё успевать</a>
+          <a class="nav-link" href="/changelog/">Что нового</a>
+          <a class="nav-link" href="/privacy/">Приватность</a>
+        </nav>
+        <a class="btn" href="https://t.me/memoreto_bot">Открыть бота</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="intro">
+        <div class="wrap">
+          <h1>Как всё успевать</h1>
+          <p>Если коротко — никак, и это нормально. Дел всегда больше, чем времени. Зато можно выбирать, что сделать сегодня, и не держать остальное в голове.</p>
+          <p class="muted">Здесь девять приёмов: зачем они нужны и как делать их в боте. Необязательно брать все, начните с первого и добавьте тот, которого не хватает. Что делает каждая кнопка — в <a href="/#guide">инструкции</a>.</p>
+          <nav class="toc" aria-label="Приёмы">
+            <a href="#head">Из головы</a>
+            <a href="#lists">Три списка</a>
+            <a href="#week">План недели</a>
+            <a href="#day">Реальный день</a>
+            <a href="#steps">По шагам</a>
+            <a href="#late">Просроченное</a>
+            <a href="#time">Время или день</a>
+            <a href="#habits">Привычки</a>
+            <a href="#shop">Покупки</a>
+          </nav>
+        </div>
+      </section>
+
+      <section>
+        <div class="wrap">
+          <div class="tips">
+            <article class="tip" id="head">
+              <div>
+                <h2>Выгрузить всё из головы</h2>
+                <p>Пока дело держится в памяти, оно отвлекает: всплывает в душе, посреди разговора и перед сном. Записанное перестаёт о себе напоминать.</p>
+<p>Поэтому разделите два занятия. <b>Записывать</b> — сразу и не раздумывая. <b>Решать</b>, когда это делать и делать ли вообще, — потом, за один раз.</p>
+<ul>
+<li>Пришла мысль — напишите боту «когда-нибудь починить велосипед». Дело попадёт в бэклог и не будет беспокоить.</li>
+<li>Накопилось много — пришлите списком: «В бэклог:», а дальше каждое дело с новой строки.</li>
+</ul>
+                <p class="trap"><b>Частая ошибка.</b> Сразу назначать каждой мысли день. Через неделю список на сегодня превращается в свалку, и его не хочется открывать.</p>
+              </div>
+              <div class="demo" role="img" aria-label="Пример в боте: Выгрузить всё из головы"><div class="msg me">В бэклог:<br />починить велосипед<br />выбрать подарок сестре<br />разобрать фото из поездки</div><div class="msg bot"><b>🗂 Бэклог</b> · 3<br /><br />⚪ <b>1.</b> Починить велосипед<br />⚪ <b>2.</b> Выбрать подарок сестре<br />⚪ <b>3.</b> Разобрать фото из поездки</div></div>
+            </article>
+            <article class="tip" id="lists">
+              <div>
+                <h2>Три списка вместо одного</h2>
+                <p>Один длинный список не помогает выбирать: важное и «хорошо бы» стоят в нём рядом. Разложите дела по тому, когда вы готовы за них взяться.</p>
+<ul>
+<li><b>Сегодня</b> — то, что вы правда собираетесь сделать до вечера.</li>
+<li><b>На неделе</b> — нужно успеть до воскресенья, а день не важен.</li>
+<li><b>Бэклог</b> — когда-нибудь. Ничего не обещаете, просто не теряете.</li>
+</ul>
+<p>Дело не привязано к списку навсегда. Переносы есть на каждой карточке разового дела, и пользоваться ими — нормально: план меняется вместе с жизнью.</p>
+                <p class="trap"><b>Частая ошибка.</b> Держать в «Сегодня» всё важное. Важное — не значит сегодняшнее. Если дело не начнёте сегодня, ему место в неделе.</p>
+              </div>
+              <div class="demo" role="img" aria-label="Пример в боте: Три списка вместо одного"><div class="msg bot"><b>Выбрать подарок сестре</b><br /><br />🕐 Когда-нибудь, в бэклоге</div><div class="kb three"><span>📌 На сегодня</span><span>➡️ На завтра</span><span>🗓 На неделю</span></div></div>
+            </article>
+            <article class="tip" id="week">
+              <div>
+                <h2>План недели за десять минут</h2>
+                <p>Раз в неделю посмотрите на всё сразу. Дальше каждое утро останется выбирать из короткого списка, а не из всего, что вы когда-либо записали.</p>
+<ul>
+<li>В понедельник утром откройте «🗂 Бэклог» и возьмите три–пять дел кнопкой «🗓 На неделю».</li>
+<li>Посмотрите на дела с пометкой «с прошлой недели». Нужны сейчас — оставьте, нет — верните в бэклог.</li>
+<li>Устаревшее удалите. Бэклог — не обязательство.</li>
+</ul>
+<p>Чтобы не забывать, поставьте напоминание: «каждый понедельник в 9 план недели».</p>
+                <p class="trap"><b>Частая ошибка.</b> Набрать на неделю двадцать дел. Если больше половины каждый раз переезжает дальше, берите вдвое меньше.</p>
+              </div>
+              <div class="demo" role="img" aria-label="Пример в боте: План недели за десять минут"><div class="msg me">каждый понедельник в 9 план недели</div><div class="msg bot"><b>На неделе</b><br />⚪ <b>4.</b> Выбрать подарок сестре · 1ч<br />⚪ <b>5.</b> Записаться к врачу · 15м <i>· с прошлой недели</i></div></div>
+            </article>
+            <article class="tip" id="day">
+              <div>
+                <h2>День, в который всё помещается</h2>
+                <p>Список из десяти дел выглядит посильным, пока не сложишь время. Люди обычно недооценивают, сколько займёт дело, поэтому полезно увидеть сумму до начала дня, а не вечером.</p>
+<ul>
+<li>На карточке дела выберите оценку: 15м, 30м, 1ч, 2ч или 4ч. Точность не нужна, сомневаетесь — берите большую.</li>
+<li>Дело только на контроле, например «дождаться ответа»? Поставьте «0»: в списке оно останется, а время не займёт.</li>
+<li>В заголовке дня появится сумма. «+ ?» значит, что часть дел вы ещё не оценили и времени уйдёт больше.</li>
+<li>Сравните сумму со своим <b>свободным</b> временем: без работы, дороги, еды и отдыха. Не помещается — перенесите лишнее сразу.</li>
+</ul>
+<p>Оставляйте запас, хотя бы треть свободного времени. Звонки, усталость и чужие просьбы случаются каждый день, просто заранее неизвестно какие.</p>
+                <p class="trap"><b>Частая ошибка.</b> Занять оценками весь день до минуты. Первая же задержка сдвинет всё остальное.</p>
+              </div>
+              <div class="demo" role="img" aria-label="Пример в боте: День, в который всё помещается"><div class="msg bot"><b>Сегодня · ⏱ 2 ч 15 м + ?</b><br /><br /><b>В течение дня</b><br />⚪ <b>1.</b> Написать статью · 2ч<br />⚪ <b>2.</b> Отсканировать документы · 15м<br />⚪ <b>3.</b> Отправить подарок</div><div class="kb six"><span>15м</span><span>30м</span><span>1ч</span><span>✓ 2ч</span><span>4ч</span><span>0</span></div></div>
+            </article>
+            <article class="tip" id="steps">
+              <div>
+                <h2>Большое дело — по шагам</h2>
+                <p>«Сделать ремонт» можно переносить месяцами: непонятно, с чего начать. «Измерить стену в коридоре» — понятно, и это пятнадцать минут.</p>
+<ul>
+<li>Не помещается в 4 часа — это не дело, а проект. Запишите отдельным делом <b>первый шаг</b>, а остальное оставьте в бэклоге.</li>
+<li>Называйте дело действием: не «Врач», а «Позвонить в клинику».</li>
+<li>Когда шаг сделан, сразу запишите следующий, пока помните, на чём остановились.</li>
+</ul>
+                <p class="trap"><b>Частая ошибка.</b> Расписать весь проект на тридцать шагов вперёд. После третьего план всё равно изменится. Хватит одного–двух ближайших.</p>
+              </div>
+              <div class="demo" role="img" aria-label="Пример в боте: Большое дело — по шагам"><div class="msg bot"><b>Сделать ремонт</b><br />🕐 Когда-нибудь, в бэклоге</div><div class="msg me">завтра измерить стену в коридоре</div><div class="msg me">на этой неделе выбрать краску</div></div>
+            </article>
+            <article class="tip" id="late">
+              <div>
+                <h2>Просроченное — не провал</h2>
+                <p>Несделанное дело говорит не о лени, а о том, что план разошёлся с днём. Утром решите судьбу каждого вчерашнего дела, вариантов всего три.</p>
+<ul>
+<li><b>Всё ещё нужно сегодня</b> — «📌 На сегодня».</li>
+<li><b>Нужно, но не сегодня</b> — «🗓 На неделю».</li>
+<li><b>Можно и потом</b> — «🗂 В бэклог» или «🗑 Удалить».</li>
+</ul>
+<p>Вчерашний день открывается стрелкой «◀️» под списком. Дела «до отметки», например аренда или долг, переходят на сегодня сами и показывают, сколько дней ждут.</p>
+                <p class="trap"><b>Частая ошибка.</b> Переносить одно и то же дело на завтра каждый день. После третьего раза спросите себя: оно слишком большое, неприятное или уже не нужно? Разбейте, сделайте первым с утра или удалите.</p>
+              </div>
+              <div class="demo" role="img" aria-label="Пример в боте: Просроченное — не провал"><div class="msg bot"><b>В течение дня</b><br />⚪ <b>1.</b> Оплатить аренду <i>· ждёт с 25 марта · 2 дня</i></div><div class="msg bot"><b>Разобрать почту</b><br />⏰ Не отмечено 26 марта — можно закрыть сейчас</div><div class="kb three"><span>📌 На сегодня</span><span>🗓 На неделю</span><span>🗂 В бэклог</span></div></div>
+            </article>
+            <article class="tip" id="time">
+              <div>
+                <h2>Когда нужно время, а когда — только день</h2>
+                <p>Если поставить время всем делам подряд, напоминания начнут приходить не вовремя, и вы привыкнете их смахивать. Тогда пропустите и важное.</p>
+<ul>
+<li><b>Точное время</b> — если дело привязано к часам: лекарство, встреча, звонок.</li>
+<li><b>Только день</b> — всё остальное. Скажите «сегодня постирать вещи»: утром придёт одно сообщение, а дальше дело просто ждёт в списке.</li>
+<li><b>Настойчивый режим</b> — для того немногого, что нельзя пропустить. Добавьте «не дай забыть».</li>
+</ul>
+<p>Напоминание пришло не вовремя? «⏰ Отложить» вернёт его позже, а «✖️ Закрыть» уберёт из чата, оставив дело в списке.</p>
+                <p class="trap"><b>Частая ошибка.</b> Включить настойчивый режим всему. Когда настойчиво всё, не настойчиво ничего.</p>
+              </div>
+              <div class="demo" role="img" aria-label="Пример в боте: Когда нужно время, а когда — только день"><div class="msg me">каждый день в 9 таблетки, не дай забыть</div><div class="msg me">в пятницу сдать отчёт</div><div class="msg bot">🔔<br /><b>Таблетки</b></div><div class="kb"><span>✅ Сделано</span><span>⏰ Отложить</span></div></div>
+            </article>
+            <article class="tip" id="habits">
+              <div>
+                <h2>Привычки: маленькие и заметные</h2>
+                <p>Привычку держит не сила воли, а повтор в одних и тех же обстоятельствах. Начните с такого размера, который сделаете даже в плохой день.</p>
+<ul>
+<li>Привяжите к тому, что уже есть в вашем дне: «каждый день в 8 зарядка», если в восемь вы как раз встаёте.</li>
+<li>Начинайте с одной–двух. Новую добавляйте, когда прежняя идёт сама.</li>
+<li>Похвала от бота включается в /settings. Мелочь, но отметка становится приятнее.</li>
+<li>Если помогает чужой взгляд, соберите команду и откройте ей нужные дела. Пропусков она не увидит.</li>
+</ul>
+                <p class="trap"><b>Частая ошибка.</b> Бросить после одного пропуска. Один день ничего не решает, просто вернитесь на следующий.</p>
+              </div>
+              <div class="demo" role="img" aria-label="Пример в боте: Привычки: маленькие и заметные"><div class="msg me">каждый день в 8 зарядка 5 минут</div><div class="msg bot">✅ <b>Зарядка 5 минут</b><br /><i>Сделано в 08:12</i></div></div>
+            </article>
+            <article class="tip" id="shop">
+              <div>
+                <h2>Покупки — отдельно от дел</h2>
+                <p>«Молоко» и «написать статью» решаются в разных местах и в разном настроении. В общем списке покупки только раздувают его и прячут настоящие дела.</p>
+<ul>
+<li>Кончилось что-то дома — сразу «В покупки: молоко, хлеб».</li>
+<li>В магазине откройте «🛒 Покупки» и отмечайте нажатием.</li>
+<li>А в делах останется одно: «сегодня после работы зайти в магазин».</li>
+</ul>
+                <p class="trap"><b>Частая ошибка.</b> Записывать в покупки мечты. Новый велосипед — это дело для бэклога: «выбрать велосипед».</p>
+              </div>
+              <div class="demo" role="img" aria-label="Пример в боте: Покупки — отдельно от дел"><div class="msg bot"><b>🛒 Покупки</b> · осталось 2 из 3</div><div class="kb one"><span>⬜ Молоко</span><span>✅ Хлеб</span><span>⬜ Яйца</span></div></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="rhythm">
+        <div class="wrap">
+          <h2>Всё вместе: простой распорядок</h2>
+          <p class="muted">Планирование не должно занимать больше времени, чем сами дела.</p>
+          <div class="rhythm">
+            <div class="card"><h3>Утром, 2 минуты</h3><ul><li>Решить, что делать со вчерашним.</li><li>Взять одно–два дела из «На неделе».</li><li>Посмотреть на сумму времени и убрать лишнее.</li></ul></div>
+            <div class="card"><h3>Вечером, 2 минуты</h3><ul><li>Отметить сделанное.</li><li>Записать всё, что крутится в голове.</li><li>Заглянуть в завтра стрелкой «▶️».</li></ul></div>
+            <div class="card"><h3>В понедельник, 10 минут</h3><ul><li>Пройтись по бэклогу и взять три–пять дел на неделю.</li><li>Оценить их время.</li><li>Удалить то, что уже не нужно.</li></ul></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="final">
+        <div class="wrap">
+          <div class="box">
+            <h2>Начните с первого приёма</h2>
+            <p>Напишите боту три дела, которые сейчас крутятся в голове. Когда их делать, решите потом.</p>
+            <a class="btn" href="https://t.me/memoreto_bot">Открыть @memoreto_bot</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>Memoreto — бот-напоминалка для Telegram · <a href="https://t.me/memoreto_bot">@memoreto_bot</a> · <a href="/privacy/">Политика приватности</a> · <a href="https://github.com/alexey2020/memoreto">Код на GitHub</a></footer>
+  </body>
+</html>
